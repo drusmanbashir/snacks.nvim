@@ -190,6 +190,7 @@ describe("image.inline rows", function()
     end)
     assert.same(flat, p.img.src)
     assert.same(1, p._state.loc.height)
+    assert.same(p.img.id, p._state.img)
 
     vim.api.nvim_buf_set_lines(buf, 0, 1, false, { "a $x$ b" })
     p:update()

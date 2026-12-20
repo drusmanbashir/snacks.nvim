@@ -653,10 +653,12 @@ function M:state()
   end
 
   ---@class snacks.image.State
+  ---@field img number id of the image shown
   ---@field hidden boolean
   ---@field loc snacks.image.Loc
   ---@field wins number[]
   return {
+    img = self.img.id,
     hidden = self.hidden or false,
     loc = {
       pos[1],
