@@ -588,9 +588,10 @@ function M:state()
 
   local range = self.opts.range
   local one_line = not range or range[1] == range[3]
-  if self:tall() then
-    size = Snacks.image.util.rows(self.img.file, self.img.info)
-  elseif size.height <= 2 and (one_line or self:rows_drawn()) and self:in_text() then
+  local rows = self:rows_drawn() and Snacks.image.util.rows(self.img.file, self.img.info, not self:fits())
+  if rows then
+    size = rows
+  elseif size.height <= 2 and one_line and self:in_text() then
     -- scale down to fit inline
     size.width = math.ceil(size.width / size.height) + 2
     size.height = 1

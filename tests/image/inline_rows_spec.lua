@@ -162,6 +162,22 @@ describe("image.inline rows", function()
     assert.same({}, inline.rows(buf))
   end)
 
+  it("keeps the real width in one row on a line that wraps", function()
+    vim.o.columns = 80
+    vim.wo.wrap = true
+    local _, p = place({ width = 94, height = 33 }, ("word "):rep(20) .. "$x$ end")
+    assert.same({ width = 6, height = 1 }, { width = p._state.loc.width, height = p._state.loc.height })
+  end)
+
+  it("leaves an image of three levels on a line that wraps as it was, below the line", function()
+    vim.o.columns = 80
+    vim.wo.wrap = true
+    local buf, p = place({ width = 127, height = 89 }, ("word "):rep(20) .. "$x$ end")
+    assert.same(3, p._state.loc.height)
+    assert.same({}, inline.rows(buf))
+    assert.same(3, #marks(buf)[1][4].virt_lines)
+  end)
+
   it("keeps one row when full height would make the line wrap", function()
     vim.o.columns = 80
     vim.wo.wrap = true
