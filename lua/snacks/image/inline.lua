@@ -2,6 +2,7 @@
 ---@field buf number
 ---@field imgs table<number, snacks.image.Placement>
 ---@field idx table<number, snacks.image.Placement>
+---@field rescan fun() debounced update
 local M = {}
 M.__index = M
 
@@ -19,11 +20,12 @@ function M.rows(buf)
   return ret
 end
 
---- Re-evaluate the size of the inline images in a buffer, e.g. after `doc.inline_rows` changed.
+--- Look for the images of a buffer again and re-size them, e.g. after another plugin
+--- changed what the window shows or the answer of `doc.inline_rows`.
 ---@param buf number
 function M.refresh(buf)
-  for _, img in pairs(bufs[buf] and bufs[buf].imgs or {}) do
-    img:update()
+  if bufs[buf] then
+    bufs[buf].rescan()
   end
 end
 
@@ -38,6 +40,7 @@ function M.new(buf)
   local update = Snacks.util.debounce(function()
     self:update()
   end, { ms = 100 })
+  self.rescan = update
 
   vim.api.nvim_create_autocmd({ "BufWritePost", "WinScrolled", "BufWinEnter" }, {
     group = group,
