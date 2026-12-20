@@ -88,7 +88,8 @@ function M:visible()
   local ret = {} ---@type table<number, snacks.image.Placement>
   for _, win in ipairs(vim.fn.win_findbuf(self.buf)) do
     local info = vim.fn.getwininfo(win)[1]
-    for k, v in pairs(self:get(math.max(info.topline - 1, 1), info.botline)) do
+    local last = math.min(info.botline + 1, vim.api.nvim_buf_line_count(self.buf))
+    for k, v in pairs(self:get(math.max(info.topline - 1, 1), last)) do
       ret[k] = v
     end
   end
@@ -99,7 +100,7 @@ end
 ---@param to number 1-indexed inclusive
 function M:get(from, to)
   local ret = {} ---@type table<number, snacks.image.Placement>
-  local marks = vim.api.nvim_buf_get_extmarks(self.buf, Snacks.image.placement.ns, { from - 1, 0 }, { to, -1 }, {
+  local marks = vim.api.nvim_buf_get_extmarks(self.buf, Snacks.image.placement.ns, { from - 1, 0 }, { to - 1, -1 }, {
     overlap = true,
     hl_name = false,
   })
