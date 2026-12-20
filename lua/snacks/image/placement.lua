@@ -414,7 +414,7 @@ function M:render_grid(loc)
   if height == 1 and (#lines == 1 or in_text) then
     -- render inline
     local virt_text = { { img[1], hl } }
-    if (loc.pad or 0) > 0 then
+    if loc.pad > 0 then
       table.insert(virt_text, 1, { (" "):rep(loc.pad) })
     end
     self:_render({
