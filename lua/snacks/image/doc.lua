@@ -224,7 +224,7 @@ function M.find_visible(buf, cb)
       if count == 0 and cb then
         cb(vim.tbl_values(ret))
       end
-    end, { from = math.max(info.topline - 1, 1), to = info.botline })
+    end, { from = math.max(info.topline - 1, 1), to = info.botline + 1 }) -- with the line cut off at the bottom
   end
 end
 

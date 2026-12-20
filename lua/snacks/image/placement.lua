@@ -296,11 +296,12 @@ function M:pad(width)
   local pad = 0
   local pos = self.opts.pos
   for _, win in ipairs(self:line_hidden() and {} or self:wins()) do
-    local at = vim.fn.screenpos(win, pos[1], pos[2] + 1)
+    -- the image starts in the cell after the character before it
+    local before = vim.fn.screenpos(win, pos[1], math.max(pos[2], 1))
     local info = vim.fn.getwininfo(win)[1]
     local text = info.width - info.textoff
-    local col = at.col - info.wincol - info.textoff
-    if vim.wo[win].wrap and at.row > 0 and width <= text and col + width > text then
+    local col = pos[2] > 0 and before.endcol - info.wincol - info.textoff + 1 or 0
+    if vim.wo[win].wrap and before.row > 0 and width <= text and col < text and col + width > text then
       pad = text - col
     end
   end
