@@ -169,7 +169,7 @@ describe("image.inline rows", function()
     assert.same({ width = 6, height = 1 }, { width = p._state.loc.width, height = p._state.loc.height })
   end)
 
-  it("leaves an image over two rows tall on a line that wraps as it was, below the line", function()
+  it("leaves an image of three levels on a line that wraps as it was, below the line", function()
     vim.o.columns = 80
     vim.wo.wrap = true
     local buf, p = place({ width = 127, height = 89 }, ("word "):rep(20) .. "$x$ end")
