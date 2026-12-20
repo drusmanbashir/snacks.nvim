@@ -47,10 +47,8 @@ function M.new(buf)
   vim.api.nvim_create_autocmd({ "ModeChanged", "CursorMoved" }, {
     group = group,
     buffer = buf,
-    callback = function(ev)
-      if ev.buf == self.buf and ev.buf == vim.api.nvim_get_current_buf() then
-        self:conceal()
-      end
+    callback = function()
+      self:conceal()
     end,
   })
   vim.api.nvim_buf_attach(buf, false, {
@@ -66,6 +64,9 @@ function M.new(buf)
 end
 
 function M:conceal()
+  if self.buf ~= vim.api.nvim_get_current_buf() then
+    return
+  end
   local mode = vim.fn.mode():sub(1, 1):lower() ---@type string
   for _, img in pairs(self.imgs) do
     img:show()
@@ -148,6 +149,7 @@ function M:update()
               for _, eid in ipairs(p.eids) do
                 self.idx[eid] = p
               end
+              self:conceal()
             end,
           })
         )

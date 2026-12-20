@@ -13,7 +13,8 @@ local events = 0
 local function place(size, line)
   local buf = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_set_current_buf(buf)
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { line or "a $x$ b" })
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { line or "a $x$ b", "last" })
+  vim.api.nvim_win_set_cursor(0, { 2, 0 })
   local col = (line or "a $x$ b"):find("$", 1, true) - 1
   local doc = inline.new(buf)
   local p = placement.new(buf, png, {
@@ -151,6 +152,52 @@ describe("image.inline rows", function()
     assert.same(1, events)
     assert.same({}, marks(buf))
     assert.same({}, inline.rows(buf))
+  end)
+
+  it("keeps one row on a line that wraps", function()
+    vim.o.columns = 80
+    vim.wo.wrap = true
+    local buf, p = place({ width = 17, height = 57 }, ("word "):rep(20) .. "$x$ end")
+    assert.same(1, p._state.loc.height)
+    assert.same({}, inline.rows(buf))
+  end)
+
+  it("keeps one row when full height would make the line wrap", function()
+    vim.o.columns = 80
+    vim.wo.wrap = true
+    local buf, p = place({ width = 400, height = 57 }, ("x"):rep(60) .. " $x$ end")
+    assert.same(1, p._state.loc.height)
+    assert.same({}, inline.rows(buf))
+  end)
+
+  it("draws math broken over two lines inline, hiding both parts", function()
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "then $a", "=0$ does", "last" })
+    vim.api.nvim_win_set_cursor(0, { 3, 0 })
+    local doc = inline.new(buf)
+    local p = placement.new(buf, png, {
+      pos = { 1, 5 },
+      range = { 1, 5, 2, 3 },
+      inline = true,
+      conceal = true,
+      type = "math",
+    })
+    doc.imgs[p.id] = p
+    vim.wait(500, function()
+      return p._state ~= nil
+    end)
+    p.img.info = { format = "png", size = { width = 60, height = 33 }, dpi = { width = 96, height = 96 } }
+    p._state = nil
+    p:update()
+    vim.wait(500, function()
+      return p._state ~= nil
+    end)
+    local all = marks(buf)
+    assert.same(1, #all)
+    assert.same({ 0, 5, 1, 3 }, { all[1][2], all[1][3], all[1][4].end_row, all[1][4].end_col })
+    assert.same("inline", all[1][4].virt_text_pos)
+    assert.same(4, cells(all[1][4].virt_text))
   end)
 
   it("drops the rows of an image whose text was deleted", function()

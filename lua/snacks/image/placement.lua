@@ -218,26 +218,71 @@ function M:changed()
   end)
 end
 
---- Whether the image shares its line with other text.
+--- Whether the image has other text before it or after it on its lines.
 function M:in_text()
   local pos = self.opts.pos
   local range = self.opts.range or { pos[1], pos[2], pos[1], pos[2] }
-  if range[1] ~= range[3] then
+  local lines = vim.api.nvim_buf_get_lines(self.buf, range[1] - 1, range[3], false)
+  if #lines == 0 then
     return false
   end
-  local line = vim.api.nvim_buf_get_lines(self.buf, range[1] - 1, range[1], false)[1] or ""
-  local has_before = line:sub(1, range[2]):find("%S") ~= nil
-  local has_after = line:sub(range[4] + 1):find("%S") ~= nil
+  local has_before = lines[1]:sub(1, range[2]):find("%S") ~= nil
+  local has_after = lines[#lines]:sub(range[4] + 1):find("%S") ~= nil
   return has_before or has_after
 end
 
---- Whether this is math in a line of text whose rows below the first are drawn by another plugin.
-function M:tall()
+--- Whether this is math in a line of text in a buffer where another plugin draws rows below the first.
+function M:rows_drawn()
   local rows = self.opts.type == "math" and self:in_text() and Snacks.image.config.doc.inline_rows
   if type(rows) == "function" then
     return rows(self.buf)
   end
   return rows or false
+end
+
+--- Cells the image takes up on screen now: its own, or those of its text while that shows.
+function M:shown_width()
+  if self._state and not self.hidden then
+    return self._state.loc.width
+  end
+  local range = self.opts.range
+  local text = vim.api.nvim_buf_get_text(self.buf, range[1] - 1, range[2], range[3] - 1, range[4], {})
+  return vim.api.nvim_strwidth(text[1])
+end
+
+--- Whether rows can sit directly below the image's line: in every window the line
+--- takes one screen row with all its math at full height, or is hidden (redrawn by another plugin).
+function M:fits()
+  local row = self.opts.pos[1]
+  local marks = vim.api.nvim_buf_get_extmarks(self.buf, -1, { row - 1, 0 }, { row - 1, -1 }, {
+    details = true,
+    overlap = true,
+  })
+  for _, mark in ipairs(marks) do
+    if mark[4].conceal_lines then
+      return true
+    end
+  end
+  local grow = 0
+  for _, p in pairs(placements[self.buf]) do
+    if p.opts.pos[1] == row and p:ready() and p:rows_drawn() then
+      grow = grow + Snacks.image.util.rows(p.img.file, p.img.info).width - p:shown_width()
+    end
+  end
+  for _, win in ipairs(self:wins()) do
+    local first = vim.fn.screenpos(win, row, 1)
+    local last = vim.fn.screenpos(win, row, vim.fn.col({ row, "$" }, win))
+    local info = vim.fn.getwininfo(win)[1]
+    if first.row > 0 and (last.row ~= first.row or last.col - 1 + grow > info.wincol + info.width - 1) then
+      return false
+    end
+  end
+  return true
+end
+
+--- Whether the image keeps its natural number of rows.
+function M:tall()
+  return self:rows_drawn() and self:fits()
 end
 
 --- Rows below the first of a shown tall inline image, at its current buffer position.
@@ -331,13 +376,14 @@ function M:render_grid(loc)
     end
   end
 
+  local in_text = self:rows_drawn()
   self._tail = nil
   if height > 1 and self:tall() then
     self._tail = vim.list_slice(img, 2)
     height = 1
   end
 
-  if height == 1 and #lines == 1 then
+  if height == 1 and (#lines == 1 or in_text) then
     -- render inline
     self:_render({
       {
@@ -540,9 +586,11 @@ function M:state()
 
   local pos = self.opts.pos or { 1, 0 }
 
+  local range = self.opts.range
+  local one_line = not range or range[1] == range[3]
   if self:tall() then
     size = Snacks.image.util.rows(self.img.file, self.img.info)
-  elseif size.height <= 2 and self:in_text() then
+  elseif size.height <= 2 and (one_line or self:rows_drawn()) and self:in_text() then
     -- scale down to fit inline
     size.width = math.ceil(size.width / size.height) + 2
     size.height = 1
