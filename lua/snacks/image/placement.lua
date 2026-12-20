@@ -1,6 +1,7 @@
 ---@class snacks.image.Placement
 ---@field img snacks.Image the image shown: `main`, or its one-row variant `opts.flat`
 ---@field main snacks.Image
+---@field _flat? snacks.Image the one-row variant, created when first needed
 ---@field id number image placement id
 ---@field ns number
 ---@field buf number
@@ -315,7 +316,10 @@ end
 --- the image itself elsewhere. A variant still being converted takes over once it is ready.
 function M:pick()
   local flat = self.opts.flat and self:rows_drawn() and not self:fits()
-  local img = flat and Snacks.image.image.new(self.opts.flat) or self.main
+  if flat and not (self._flat and self._flat.src == self.opts.flat) then
+    self._flat = Snacks.image.image.new(self.opts.flat)
+  end
+  local img = flat and self._flat or self.main
   if img == self.img then
     return
   end
