@@ -169,13 +169,23 @@ describe("image.inline rows", function()
     assert.same({ width = 6, height = 1 }, { width = p._state.loc.width, height = p._state.loc.height })
   end)
 
-  it("leaves an image of three levels on a line that wraps as it was, below the line", function()
+  it("leaves an image over two rows tall on a line that wraps as it was, below the line", function()
     vim.o.columns = 80
     vim.wo.wrap = true
     local buf, p = place({ width = 127, height = 89 }, ("word "):rep(20) .. "$x$ end")
     assert.same(3, p._state.loc.height)
     assert.same({}, inline.rows(buf))
     assert.same(3, #marks(buf)[1][4].virt_lines)
+  end)
+
+  it("moves an image the window edge would cut to the next screen row", function()
+    vim.o.columns = 80
+    vim.wo.wrap = true
+    local buf, p = place({ width = 94, height = 33 }, ("x"):rep(77) .. "$x$ end")
+    assert.same(3, p._state.loc.pad)
+    local virt_text = marks(buf)[1][4].virt_text
+    assert.same("   ", virt_text[1][1])
+    assert.same(6, cells({ virt_text[2] }))
   end)
 
   it("keeps one row when full height would make the line wrap", function()

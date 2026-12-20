@@ -59,7 +59,7 @@ function M.pixels(file, info)
 end
 
 --- Size of an inline image by its real height in rows (levels): up to two levels keep
---- their rows, taller images drop one. `flat` asks for one row: only up to two levels fit that.
+--- their rows, taller images drop one. `flat` asks for one row: only up to two rows of height fit that.
 ---@param file string
 ---@param info? snacks.image.Info
 ---@param flat? boolean
@@ -68,7 +68,7 @@ function M.rows(file, info, flat)
   local pixels = M.pixels(file, info)
   local terminal = Snacks.image.terminal.size()
   local levels = math.max(1, math.floor(pixels.height / terminal.cell_height + 0.5))
-  if flat and levels > 2 then
+  if flat and pixels.height > 2 * terminal.cell_height then
     return
   end
   local rows = flat and 1 or levels <= 2 and levels or levels - 1

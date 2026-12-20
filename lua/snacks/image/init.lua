@@ -24,7 +24,7 @@ M.meta = {
 
 ---@alias snacks.image.Size {width: number, height: number}
 ---@alias snacks.image.Pos {[1]: number, [2]: number}
----@alias snacks.image.Loc snacks.image.Pos|snacks.image.Size|{zindex?: number}
+---@alias snacks.image.Loc snacks.image.Pos|snacks.image.Size|{zindex?: number, pad?: number}
 ---@alias snacks.image.Type "image"|"math"|"chart"
 
 ---@class snacks.image.Env

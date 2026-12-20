@@ -250,11 +250,10 @@ function M:shown_width()
   return vim.api.nvim_strwidth(text[1])
 end
 
---- Whether rows can sit directly below the image's line: in every window the line
---- takes one screen row with all its math at full height, or is hidden (redrawn by another plugin).
-function M:fits()
-  local row = self.opts.pos[1]
-  local marks = vim.api.nvim_buf_get_extmarks(self.buf, -1, { row - 1, 0 }, { row - 1, -1 }, {
+--- Whether the image's line is hidden by `conceal_lines`: another plugin draws it again.
+function M:line_hidden()
+  local row = self.opts.pos[1] - 1
+  local marks = vim.api.nvim_buf_get_extmarks(self.buf, -1, { row, 0 }, { row, -1 }, {
     details = true,
     overlap = true,
   })
@@ -263,6 +262,16 @@ function M:fits()
       return true
     end
   end
+  return false
+end
+
+--- Whether rows can sit directly below the image's line: in every window the line
+--- takes one screen row with all its math at full height, or it is hidden.
+function M:fits()
+  if self:line_hidden() then
+    return true
+  end
+  local row = self.opts.pos[1]
   local grow = 0
   for _, p in pairs(placements[self.buf]) do
     if p.opts.pos[1] == row and p:ready() and p:rows_drawn() then
@@ -278,6 +287,24 @@ function M:fits()
     end
   end
   return true
+end
+
+--- Cells to leave empty before a `width` wide image, so that the edge of a window
+--- that wraps its line does not cut the image in two.
+---@param width number
+function M:pad(width)
+  local pad = 0
+  local pos = self.opts.pos
+  for _, win in ipairs(self:line_hidden() and {} or self:wins()) do
+    local at = vim.fn.screenpos(win, pos[1], pos[2] + 1)
+    local info = vim.fn.getwininfo(win)[1]
+    local text = info.width - info.textoff
+    local col = at.col - info.wincol - info.textoff
+    if vim.wo[win].wrap and at.row > 0 and width <= text and col + width > text then
+      pad = text - col
+    end
+  end
+  return pad
 end
 
 --- Whether the image keeps its natural number of rows.
@@ -385,6 +412,10 @@ function M:render_grid(loc)
 
   if height == 1 and (#lines == 1 or in_text) then
     -- render inline
+    local virt_text = { { img[1], hl } }
+    if (loc.pad or 0) > 0 then
+      table.insert(virt_text, 1, { (" "):rep(loc.pad) })
+    end
     self:_render({
       {
         row = range[1] - 1,
@@ -394,7 +425,7 @@ function M:render_grid(loc)
         conceal = conceal,
         invalidate = vim.fn.has("nvim-0.10") == 1 and true or nil,
         virt_text_pos = "inline",
-        virt_text = { { img[1], hl } },
+        virt_text = virt_text,
         virt_text_hide = true,
       },
     })
@@ -589,8 +620,10 @@ function M:state()
   local range = self.opts.range
   local one_line = not range or range[1] == range[3]
   local rows = self:rows_drawn() and Snacks.image.util.rows(self.img.file, self.img.info, not self:fits())
+  local pad = 0
   if rows then
     size = rows
+    pad = self:pad(size.width)
   elseif size.height <= 2 and one_line and self:in_text() then
     -- scale down to fit inline
     size.width = math.ceil(size.width / size.height) + 2
@@ -608,6 +641,7 @@ function M:state()
       pos[2],
       width = size.width,
       height = size.height,
+      pad = pad,
     },
     wins = wins,
   }

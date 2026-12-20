@@ -44,6 +44,16 @@ function M.new(buf)
     buffer = buf,
     callback = vim.schedule_wrap(update),
   })
+  -- images change how many lines the window shows
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "SnacksImageInline",
+    callback = function(ev)
+      if ev.data.buf == buf then
+        update()
+      end
+    end,
+  })
   vim.api.nvim_create_autocmd({ "ModeChanged", "CursorMoved" }, {
     group = group,
     buffer = buf,
