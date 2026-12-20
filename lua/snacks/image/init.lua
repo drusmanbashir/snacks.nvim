@@ -89,6 +89,11 @@ local defaults = {
       -- only conceal math expressions
       return type == "math"
     end,
+    -- Let inline math keep its natural number of rows. Only the first row is drawn.
+    -- The plugin that owns line layout draws the rest from `Snacks.image.inline.rows(buf)`,
+    -- and redraws on `User SnacksImageInline`. Can be a function of the buffer.
+    ---@type boolean|fun(buf:number):boolean
+    inline_rows = false,
   },
   img_dirs = { "img", "images", "assets", "static", "public", "media", "attachments" },
   -- window options applied to windows displaying image buffers

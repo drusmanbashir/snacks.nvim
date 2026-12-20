@@ -5,9 +5,32 @@
 local M = {}
 M.__index = M
 
+local bufs = {} ---@type table<number, snacks.image.inline>
+
+--- Rows below the first row of each shown tall inline image (see `doc.inline_rows`).
+--- `row` and `col` are 0-indexed; each line is a list of `{ text, hl }` chunks.
+---@param buf number
+---@return {row:number, col:number, lines:string[][][]}[]
+function M.rows(buf)
+  local ret = {}
+  for _, img in pairs(bufs[buf] and bufs[buf].imgs or {}) do
+    ret[#ret + 1] = img:tail()
+  end
+  return ret
+end
+
+--- Re-evaluate the size of the inline images in a buffer, e.g. after `doc.inline_rows` changed.
+---@param buf number
+function M.refresh(buf)
+  for _, img in pairs(bufs[buf] and bufs[buf].imgs or {}) do
+    img:update()
+  end
+end
+
 function M.new(buf)
   local self = setmetatable({}, M)
   self.buf = buf
+  bufs[buf] = self
   self.imgs = {}
   self.idx = {}
   local group = vim.api.nvim_create_augroup("snacks.image.inline." .. buf, { clear = true })
@@ -32,6 +55,11 @@ function M.new(buf)
   })
   vim.api.nvim_buf_attach(buf, false, {
     on_lines = update,
+    on_detach = function()
+      if bufs[buf] == self then
+        bufs[buf] = nil
+      end
+    end,
   })
   vim.schedule(update)
   return self
