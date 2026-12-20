@@ -228,6 +228,22 @@ function M.find_visible(buf, cb)
   end
 end
 
+--- Neovim can count an injected language as fully parsed while one of its regions has no
+--- tree (a parse interrupted by another parse). Have such a language parsed again.
+---@param parser vim.treesitter.LanguageTree
+local function reparse_incomplete(parser)
+  for _, child in pairs(parser:children()) do
+    local trees = child:trees()
+    for i in pairs(child:included_regions()) do
+      if not trees[i] and child:is_valid(true) then
+        child:invalidate()
+        break
+      end
+    end
+    reparse_incomplete(child)
+  end
+end
+
 ---@param buf number
 ---@param cb snacks.image.find
 ---@param opts? {from?: number, to?: number}
@@ -238,6 +254,7 @@ function M.find(buf, cb, opts)
   end
   opts = opts or {}
   local from, to = opts.from, opts.to
+  reparse_incomplete(parser)
   Snacks.util.parse(parser, from and to and { from, to } or true, function()
     local ret = {} ---@type snacks.image.match[]
     parser:for_each_tree(function(tstree, tree)
