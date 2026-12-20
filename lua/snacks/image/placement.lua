@@ -1,5 +1,6 @@
 ---@class snacks.image.Placement
----@field img snacks.Image
+---@field img snacks.Image the image shown: `main`, or its one-row variant `opts.flat`
+---@field main snacks.Image
 ---@field id number image placement id
 ---@field ns number
 ---@field buf number
@@ -56,7 +57,8 @@ function M.new(buf, src, opts)
   Snacks.image.setup() -- always setup so that images/videos can be opened
   local self = setmetatable({}, M)
 
-  self.img = Snacks.image.image.new(src)
+  self.main = Snacks.image.image.new(src)
+  self.img = self.main
   self.img:place(self)
   self.opts = opts or {}
   self.opts.pos = self.opts.pos or { 1, 0 }
@@ -195,6 +197,7 @@ end
 
 function M:del()
   self.img:del(self.id)
+  self.main:del(self.id)
   if vim.api.nvim_buf_is_valid(self.buf) then
     for _, eid in ipairs(self.eids) do
       vim.api.nvim_buf_del_extmark(self.buf, ns, eid)
@@ -274,8 +277,8 @@ function M:fits()
   local row = self.opts.pos[1]
   local grow = 0
   for _, p in pairs(placements[self.buf]) do
-    if p.opts.pos[1] == row and p:ready() and p:rows_drawn() then
-      grow = grow + Snacks.image.util.rows(p.img.file, p.img.info).width - p:shown_width()
+    if p.opts.pos[1] == row and p.main:ready() and p:rows_drawn() then
+      grow = grow + Snacks.image.util.rows(p.main.file, p.main.info).width - p:shown_width()
     end
   end
   for _, win in ipairs(self:wins()) do
@@ -306,6 +309,21 @@ function M:pad(width)
     end
   end
   return pad
+end
+
+--- Show the one-row variant of the image (`opts.flat`) where rows below cannot be drawn,
+--- the image itself elsewhere. A variant still being converted takes over once it is ready.
+function M:pick()
+  local flat = self.opts.flat and self:rows_drawn() and not self:fits()
+  local img = flat and Snacks.image.image.new(self.opts.flat) or self.main
+  if img == self.img then
+    return
+  end
+  img:place(self)
+  if img:ready() then
+    self.img:del(self.id)
+    self.img = img
+  end
 end
 
 --- Whether the image keeps its natural number of rows.
@@ -620,10 +638,9 @@ function M:state()
 
   local range = self.opts.range
   local one_line = not range or range[1] == range[3]
-  local rows = self:rows_drawn() and Snacks.image.util.rows(self.img.file, self.img.info, not self:fits())
   local pad = 0
-  if rows then
-    size = rows
+  if self:rows_drawn() then
+    size = Snacks.image.util.rows(self.img.file, self.img.info, not self:fits())
     pad = self:pad(size.width)
   elseif size.height <= 2 and one_line and self:in_text() then
     -- scale down to fit inline
@@ -664,6 +681,7 @@ function M:update()
     self:del()
     return
   end
+  self:pick()
 
   if self.opts.on_update_pre then
     self.opts.on_update_pre(self)

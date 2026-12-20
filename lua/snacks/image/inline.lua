@@ -141,7 +141,7 @@ function M:update()
     for _, i in ipairs(imgs) do
       local img ---@type snacks.image.Placement?
       for v, o in pairs(visible) do
-        if o.img.src == i.src then
+        if o.main.src == i.src then
           img = o
           visible[v] = nil
           break
@@ -155,6 +155,7 @@ function M:update()
           Snacks.config.merge({}, Snacks.image.config.doc, {
             pos = i.pos,
             range = i.range,
+            flat = i.flat_src,
             inline = true,
             conceal = vim.b[self.buf].snacks_image_conceal or conceal(i.lang, i.type),
             type = i.type,
@@ -175,6 +176,7 @@ function M:update()
         stats.update = stats.update + 1
         img.opts.pos = i.pos
         img.opts.range = i.range
+        img.opts.flat = i.flat_src
         img:update()
       end
     end

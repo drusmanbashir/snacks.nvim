@@ -92,6 +92,7 @@ local defaults = {
     -- Let inline math keep its natural number of rows. Only the first row is drawn.
     -- The plugin that owns line layout draws the rest from `Snacks.image.inline.rows(buf)`,
     -- and redraws on `User SnacksImageInline`. Can be a function of the buffer.
+    -- A line that takes more than one screen row keeps its math in one row.
     ---@type boolean|fun(buf:number):boolean
     inline_rows = false,
   },
@@ -194,6 +195,7 @@ Snacks.util.set_hl({
 ---@field range? Range4
 ---@field conceal? boolean
 ---@field inline? boolean render the image inline in the buffer
+---@field flat? string source of a variant to show where an inline image gets one row only
 ---@field width? number
 ---@field min_width? number
 ---@field max_width? number

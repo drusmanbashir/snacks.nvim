@@ -24,6 +24,8 @@ local M = {}
 ---@field src? string
 ---@field content? string
 ---@field content_id? string
+---@field flat? string content of a variant to show where the image gets one row only; set by a transform
+---@field flat_src? string
 ---@field ext? string
 ---@field range? Range4
 ---@field lang string
@@ -338,19 +340,24 @@ function M._img(ctx)
   if img.src then
     img.src = M.resolve(ctx.buf, img.src)
   end
-  if img.content and not img.src then
+  ---@param content string
+  ---@param id? string
+  local function content_src(content, id)
     local root = Snacks.image.config.cache
     vim.fn.mkdir(root, "p")
-    img.src = root
-      .. "/"
-      .. (img.content_id or vim.fn.sha256(img.content):sub(1, 8))
-      .. "-content."
-      .. (img.ext or "png")
-    if vim.fn.filereadable(img.src) == 0 then
-      local fd = assert(io.open(img.src, "w"), "failed to open " .. img.src)
-      fd:write(img.content)
+    local src = root .. "/" .. (id or vim.fn.sha256(content):sub(1, 8)) .. "-content." .. (img.ext or "png")
+    if vim.fn.filereadable(src) == 0 then
+      local fd = assert(io.open(src, "w"), "failed to open " .. src)
+      fd:write(content)
       fd:close()
     end
+    return src
+  end
+  if img.content and not img.src then
+    img.src = content_src(img.content, img.content_id)
+  end
+  if img.flat then
+    img.flat_src = content_src(img.flat)
   end
   return img
 end

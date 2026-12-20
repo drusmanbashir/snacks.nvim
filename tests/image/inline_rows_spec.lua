@@ -169,13 +169,35 @@ describe("image.inline rows", function()
     assert.same({ width = 6, height = 1 }, { width = p._state.loc.width, height = p._state.loc.height })
   end)
 
-  it("leaves an image over two rows tall on a line that wraps as it was, below the line", function()
+  it("draws an image of any height in one row on a line that wraps, never below the line", function()
     vim.o.columns = 80
     vim.wo.wrap = true
     local buf, p = place({ width = 127, height = 89 }, ("word "):rep(20) .. "$x$ end")
-    assert.same(3, p._state.loc.height)
+    assert.same({ width = 3, height = 1 }, { width = p._state.loc.width, height = p._state.loc.height })
     assert.same({}, inline.rows(buf))
-    assert.same(3, #marks(buf)[1][4].virt_lines)
+    assert.is_nil(marks(buf)[1][4].virt_lines)
+  end)
+
+  it("shows the one row variant on a line that wraps and the image itself where rows fit", function()
+    local flat = vim.fn.fnamemodify("tests/image/math.png", ":p")
+    vim.o.columns = 80
+    vim.wo.wrap = true
+    local buf, p = place({ width = 17, height = 57 }, ("word "):rep(20) .. "$x$ end")
+    p.opts.flat = flat
+    p:update()
+    vim.wait(500, function()
+      return p.img.src == flat
+    end)
+    assert.same(flat, p.img.src)
+    assert.same(1, p._state.loc.height)
+
+    vim.api.nvim_buf_set_lines(buf, 0, 1, false, { "a $x$ b" })
+    p:update()
+    vim.wait(500, function()
+      return p.img == p.main
+    end)
+    assert.same(png, p.img.src)
+    assert.same(2, p._state.loc.height)
   end)
 
   it("moves an image the window edge would cut to the next screen row", function()
