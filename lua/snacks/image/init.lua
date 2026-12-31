@@ -86,8 +86,8 @@ local defaults = {
     ---@param lang string tree-sitter language
     ---@param type snacks.image.Type image type
     conceal = function(lang, type)
-      -- only conceal math expressions
-      return type == "math"
+      -- conceal math expressions and Mermaid diagrams
+      return type == "math" or lang == "mermaid"
     end,
     -- Let inline math keep its natural number of rows. Only the first row is drawn.
     -- The plugin that owns line layout draws the rest from `Snacks.image.inline.rows(buf)`,
